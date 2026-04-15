@@ -24,18 +24,17 @@ def archive_to_dest(console: Console, dest: Path, profile_id: Optional[str]) -> 
     if not profiles:
         raise RuntimeError("No WeChat profiles found to archive.")
 
-    selected = None
+    selected_profiles: list[dict] = []
     if profile_id:
         for p in profiles:
             if p["profile_id"] == profile_id:
-                selected = p
+                selected_profiles = [p]
                 break
-        if not selected:
+        if not selected_profiles:
             raise RuntimeError(f"profile_id not found: {profile_id}")
     else:
-        selected = profiles[0]
-        if len(profiles) > 1:
-            console.print("[yellow]Multiple profiles found; archiving the first one. Use --profile-id to select.[/yellow]")
+        # Safer default: archive ALL detected profiles (covers multi-account and mixed layouts).
+        selected_profiles = list(profiles)
 
     ts = now_utc_compact()
     snapshots_dir = dest / "snapshots"
@@ -46,17 +45,20 @@ def archive_to_dest(console: Console, dest: Path, profile_id: Optional[str]) -> 
     snapshot_dir = snapshots_dir / ts
     ensure_dir(snapshot_dir)
 
-    console.print(f"[bold]Archiving[/bold] profile_id={selected['profile_id']} -> {snapshot_dir}")
     copied_roots: list[dict] = []
-    for root_str in selected["roots"]:
-        root = Path(root_str)
-        if not root.exists():
-            console.print(f"[yellow]Skip missing[/yellow]: {root}")
-            continue
-        dst = snapshot_dir / root.name
-        console.print(f"- Copy {root} -> {dst}")
-        copytree_any(root, dst)
-        copied_roots.append({"src": str(root), "dst": str(dst)})
+    for prof in selected_profiles:
+        pid = prof["profile_id"]
+        console.print(f"[bold]Archiving[/bold] profile_id={pid} -> {snapshot_dir}")
+        for root_str in prof["roots"]:
+            root = Path(root_str)
+            if not root.exists():
+                console.print(f"[yellow]Skip missing[/yellow]: {root}")
+                continue
+            dst = snapshot_dir / "profiles" / pid / root.name
+            ensure_dir(dst.parent)
+            console.print(f"- Copy {root} -> {dst}")
+            copytree_any(root, dst)
+            copied_roots.append({"profile_id": pid, "src": str(root), "dst": str(dst)})
 
     # Lightweight manifest: full hashes for db files only, sizes for everything else.
     db_hashes: list[dict] = []
@@ -83,7 +85,8 @@ def archive_to_dest(console: Console, dest: Path, profile_id: Optional[str]) -> 
     manifest = {
         "timestamp_utc": ts,
         "platform": discovery["platform"],
-        "profile_id": selected["profile_id"],
+        "profile_id": profile_id,
+        "profiles_archived": [p["profile_id"] for p in selected_profiles],
         "copied_roots": copied_roots,
         "counts": {"files": total_files, "bytes": total_bytes, "db_files_hashed": len(db_hashes)},
         "db_hashes": db_hashes,
