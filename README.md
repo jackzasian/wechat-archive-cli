@@ -73,3 +73,13 @@ Within `--dest`:
 
 WeChat’s local database formats and encryption can change across versions. This tool aims to be robust, but may require updates for future WeChat releases.
 
+## License
+
+MIT — see [LICENSE](./LICENSE).
+
+## Legal note
+
+Use this tool only with WeChat data you own and are allowed to access. The
+format of local databases can change without notice; exports may be incomplete
+after WeChat updates. This project is not affiliated with Tencent or WeChat.
+

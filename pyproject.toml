@@ -9,7 +9,8 @@ description = "CLI to archive and export macOS WeChat chat databases and files."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-authors = [{ name = "wechat-archive-cli contributors" }]
+# See LICENSE for the full text.
+authors = [{ name = "Zheng Zexi" }]
 dependencies = [
   "typer>=0.12.3",
   "rich>=13.7.1",
